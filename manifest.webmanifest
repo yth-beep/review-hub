@@ -1,0 +1,18 @@
+{
+  "name": "四科复习舱",
+  "short_name": "复习舱",
+  "description": "数据库、面向对象程序设计、计算机组成原理与计算机网络复习题库",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f5f2eb",
+  "theme_color": "#173f4f",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
