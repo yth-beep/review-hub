@@ -147,7 +147,7 @@
         seen.set(question.typeGroup, { value: question.typeGroup, label: question.kindLabel });
       }
     }
-    const order = ["choice", "tf", "fill", "program", "short", "case"];
+    const order = ["choice", "tf", "fill", "program", "short", "case", "subjective"];
     return [...seen.values()].sort((a, b) => order.indexOf(a.value) - order.indexOf(b.value));
   }
 
@@ -254,7 +254,7 @@
     const titles = {
       database: "把数据库练成<em>一张图</em>",
       oop: "让 Java <em>跑起来</em>",
-      "computer-org": "组成原理，<em>等你解锁</em>",
+      "computer-org": "把组成原理<em>连成系统</em>",
       network: "沿协议栈，<em>一层层学</em>",
     };
     const count = questionsBySubject.get(subject.id).length;
