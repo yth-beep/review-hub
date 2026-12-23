@@ -2,6 +2,11 @@
 
 一个无需后端、可离线运行的静态复习网站，适配电脑与手机。当前实际收录 **543 道题**：
 
+- 公网地址：<https://yth-beep.github.io/review-hub/>
+- GitHub 仓库：<https://github.com/yth-beep/review-hub>
+- 部署方式：GitHub Pages，HTTPS 由 GitHub 自动提供
+- 数据位置：答案、错题与进度只写入访问者当前浏览器的 `localStorage`，不上传到 GitHub 或任何服务器
+
 | 科目 | 题量 | 当前状态 |
 |---|---:|---|
 | 数据库 | 216 | 完整，含题库自带的答案与解析 |
