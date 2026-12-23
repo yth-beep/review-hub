@@ -144,8 +144,7 @@
     const query = state.search.trim().toLocaleLowerCase("zh-CN");
     return currentQuestions().filter((question) => {
       if (state.chapter !== "all" && question.chapter !== state.chapter) return false;
-      if (state.kind === "choice" && !isChoice(question)) return false;
-      if (state.kind === "written" && isChoice(question)) return false;
+      if (state.kind !== "all" && question.typeGroup !== state.kind) return false;
       if (state.status === "todo" && isAttempted(question)) return false;
       if (state.status === "wrong") {
         const record = state.answers[question.id];
@@ -308,8 +307,10 @@
         </select>
         <select class="filter-select" id="kindFilter" data-kind="type" aria-label="按题型筛选">
           <option value="all" ${state.kind === "all" ? "selected" : ""}>全部题型</option>
-          <option value="choice" ${state.kind === "choice" ? "selected" : ""}>选择与判断</option>
-          <option value="written" ${state.kind === "written" ? "selected" : ""}>其他题型</option>
+          <option value="choice" ${state.kind === "choice" ? "selected" : ""}>选择</option>
+          <option value="tf" ${state.kind === "tf" ? "selected" : ""}>判断</option>
+          <option value="fill" ${state.kind === "fill" ? "selected" : ""}>填空</option>
+          <option value="program" ${state.kind === "program" ? "selected" : ""}>编程</option>
         </select>
         <select class="filter-select" id="statusFilter" data-kind="status" aria-label="按练习状态筛选">
           <option value="all" ${state.status === "all" ? "selected" : ""}>全部状态</option>
@@ -547,7 +548,9 @@
     const sequenceMap = new Map(allQuestions.map((question, index) => [question.id, index + 1]));
     const activeParts = [];
     if (state.chapter !== "all") activeParts.push(state.chapter);
-    if (state.kind !== "all") activeParts.push(state.kind === "choice" ? "选择与判断" : "其他题型");
+    if (state.kind !== "all") {
+      activeParts.push({ choice: "选择", tf: "判断", fill: "填空", program: "编程" }[state.kind] || state.kind);
+    }
     if (state.status !== "all") activeParts.push(state.status === "todo" ? "未练" : "错题");
     if (state.search.trim()) activeParts.push(`“${state.search.trim()}”`);
     const remaining = filtered.length - visible.length;
