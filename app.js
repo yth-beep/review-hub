@@ -140,6 +140,17 @@
     return [...new Set(questions.map((question) => question.chapter))];
   }
 
+  function typesFor(questions) {
+    const seen = new Map();
+    for (const question of questions) {
+      if (!seen.has(question.typeGroup)) {
+        seen.set(question.typeGroup, { value: question.typeGroup, label: question.kindLabel });
+      }
+    }
+    const order = ["choice", "tf", "fill", "program", "short", "case"];
+    return [...seen.values()].sort((a, b) => order.indexOf(a.value) - order.indexOf(b.value));
+  }
+
   function filterQuestions() {
     const query = state.search.trim().toLocaleLowerCase("zh-CN");
     return currentQuestions().filter((question) => {
@@ -287,6 +298,7 @@
 
   function filtersMarkup(questions) {
     const chapters = chaptersFor(questions);
+    const types = typesFor(questions);
     const hasFilters =
       state.chapter !== "all" || state.kind !== "all" || state.status !== "all" || state.search.trim();
     return `
@@ -307,10 +319,12 @@
         </select>
         <select class="filter-select" id="kindFilter" data-kind="type" aria-label="按题型筛选">
           <option value="all" ${state.kind === "all" ? "selected" : ""}>全部题型</option>
-          <option value="choice" ${state.kind === "choice" ? "selected" : ""}>选择</option>
-          <option value="tf" ${state.kind === "tf" ? "selected" : ""}>判断</option>
-          <option value="fill" ${state.kind === "fill" ? "selected" : ""}>填空</option>
-          <option value="program" ${state.kind === "program" ? "selected" : ""}>编程</option>
+          ${types
+            .map(
+              (type) =>
+                `<option value="${escapeHtml(type.value)}" ${state.kind === type.value ? "selected" : ""}>${escapeHtml(type.label)}</option>`,
+            )
+            .join("")}
         </select>
         <select class="filter-select" id="statusFilter" data-kind="status" aria-label="按练习状态筛选">
           <option value="all" ${state.status === "all" ? "selected" : ""}>全部状态</option>
@@ -549,7 +563,7 @@
     const activeParts = [];
     if (state.chapter !== "all") activeParts.push(state.chapter);
     if (state.kind !== "all") {
-      activeParts.push({ choice: "选择", tf: "判断", fill: "填空", program: "编程" }[state.kind] || state.kind);
+      activeParts.push(typesFor(allQuestions).find((type) => type.value === state.kind)?.label || state.kind);
     }
     if (state.status !== "all") activeParts.push(state.status === "todo" ? "未练" : "错题");
     if (state.search.trim()) activeParts.push(`“${state.search.trim()}”`);

@@ -43,7 +43,7 @@ python -m http.server 8765 --bind 0.0.0.0
 - 四个独立科目入口，手机端为横向滑动标签。
 - 选择题、判断题点击选项后立即判分，标出正确项并展开答案与解析。
 - 填空、程序填空、编程、SQL、简答和综合题默认隐藏答案，点击显示/收起。
-- 章节、题型、未练、错题和关键词筛选；题型统一为“选择、判断、填空、编程”，每次加载 24 题，避免手机上一次渲染数百张卡片。
+- 章节、题型、未练、错题和关键词筛选；题型下拉框按当前科目的实际题库动态生成，每次加载 24 题，避免手机上一次渲染数百张卡片。
 - 错题回顾、已练进度、选择正确率均保存在当前浏览器。
 - 数据库题可按需展开涉及的建表语句和示例数据。
 - 程序代码一键复制、浅色/深色主题、键盘焦点与读屏标签。
@@ -83,7 +83,7 @@ review-hub/
 └─ README.md            本说明
 ```
 
-统一题目对象的主要字段为 `subject`、`type`、`typeGroup`、`kindLabel`、`chapter`、`stemBlocks`、`options` 与 `answer`。`type` 决定交互方式：`single`/`tf` 为即时选择，`written` 为点击显示或隐藏参考答案；`typeGroup` 对应“选择、判断、填空、编程”四个筛选项。数据库题还带 `resourceRefs`，按 ID 引用 `data.js` 中的 `tables`。
+统一题目对象的主要字段为 `subject`、`type`、`typeGroup`、`kindLabel`、`chapter`、`stemBlocks`、`options` 与 `answer`。`type` 决定交互方式：`single`/`tf` 为即时选择，`written` 为点击显示或隐藏参考答案；`typeGroup` 与 `kindLabel` 共同决定当前科目显示的题型筛选项：数据库和面向对象为“选择、判断、填空、编程”，计算机网络为“选择、判断、填空、简答题、综合分析题”。数据库题还带 `resourceRefs`，按 ID 引用 `data.js` 中的 `tables`。
 
 作答进度继续使用原有的 `reviewHub.v1` 本地存储键，升级网站不会删除或重置访问者已有的作答记录。
 
