@@ -283,7 +283,7 @@ a { color: inherit; }
 .option.is-disputed .option-key { color: white; background: var(--warn); border-color: var(--warn); }
 .option.is-disputed .option-mark { color: var(--warn); opacity: 1; transform: scale(1); }
 .option.is-muted { opacity: .68; }
-.option.is-answered { cursor: default; }
+.option.is-answered { cursor: pointer; }
 .answer-toolbar { display: flex; justify-content: flex-end; margin-top: .9rem; }
 .answer-toggle { min-height: 40px; }
 .answer-panel { margin-top: .85rem; padding: 1rem 1rem .95rem; border-radius: 15px; background: var(--surface-2); border: 1px dashed var(--line-strong); animation: reveal .2s ease both; }

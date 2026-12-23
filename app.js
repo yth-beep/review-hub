@@ -439,7 +439,6 @@
                 type="button"
                 role="radio"
                 aria-checked="${selected}"
-                aria-disabled="${Boolean(record)}"
                 data-action="choose"
                 data-id="${question.id}"
                 data-value="${escapeHtml(option.value)}">
@@ -514,16 +513,11 @@
       }
     }
     const resetLabel = isChoice(question) ? "重做本题" : "移出已练";
-    const collapse =
-      isChoice(question) && state.openPanels[question.id]
-        ? `<button class="text-button" type="button" data-action="toggle-reveal" data-id="${question.id}">收起解析</button>`
-        : "";
     return `
       <section class="answer-panel ${stateClass}" aria-label="答案与解析" data-answer="${question.id}">
         <div class="answer-status ${statusClass}"><span class="answer-status-icon" aria-hidden="true"><span>${icon}</span></span>${status}</div>
         ${answerBodyMarkup(question)}
         <div class="answer-actions">
-          ${collapse}
           <button class="text-button" type="button" data-action="reset-question" data-id="${question.id}">${resetLabel}</button>
         </div>
       </section>`;
@@ -536,9 +530,10 @@
     const cardState = choice && record ? (record.correct === true ? "is-correct" : record.correct === false ? "is-wrong" : "") : attempted ? "is-written-done" : "";
     const panelOpen =
       choice && record ? Boolean(state.openPanels[question.id]) : !choice && state.openPanels[question.id] && state.opened[question.id];
-    const toggleButton = choice
-      ? ""
-      : `<div class="answer-toolbar"><button class="soft-button answer-toggle" type="button" data-action="toggle-reveal" data-id="${question.id}" aria-expanded="${Boolean(panelOpen)}">${panelOpen ? "收起答案与解析" : "显示答案与解析"}</button></div>`;
+    const toggleButton =
+      choice && !record
+        ? ""
+        : `<div class="answer-toolbar"><button class="soft-button answer-toggle" type="button" data-action="toggle-reveal" data-id="${question.id}" aria-expanded="${Boolean(panelOpen)}">${panelOpen ? "收起答案与解析" : "显示答案与解析"}</button></div>`;
     const originBadge = question.origin ? `<span class="badge flag-badge">参考解答</span>` : "";
     const disputedBadge = question.disputed ? `<span class="badge flag-badge">题目有争议</span>` : "";
     return `
@@ -552,7 +547,8 @@
         </header>
         <div class="question-body" id="stem-${question.id}">${renderBlocks(question.stemBlocks)}</div>
         ${resourcesMarkup(question)}
-        ${choice ? optionsMarkup(question) : toggleButton}
+        ${choice ? optionsMarkup(question) : ""}
+        ${toggleButton}
         ${panelOpen ? answerPanelMarkup(question) : ""}
       </article>`;
   }
@@ -708,7 +704,11 @@
   function handleChoice(button) {
     const id = button.dataset.id;
     const value = button.dataset.value;
-    if (state.answers[id]) return;
+    if (state.answers[id]) {
+      if (!state.openPanels[id]) handleToggleReveal(id);
+      else announce("答案与解析已经展开。");
+      return;
+    }
     const question = questionMap.get(id);
     if (!question || !isChoice(question)) return;
     const correct =
