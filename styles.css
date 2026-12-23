@@ -363,14 +363,21 @@ a { color: inherit; }
   .progress-ring { width: 61px; height: 61px; }
   .progress-ring strong { font-size: .86rem; }
   .stat strong { font-size: 1.15rem; }
-  .filter-panel { top: calc(var(--topbar) + 6px); grid-template-columns: 1fr 1fr; padding: .62rem; gap: .45rem; border-radius: 16px; }
+  .filter-panel {
+    position: static;
+    top: auto;
+    grid-template-columns: 1fr 1fr;
+    padding: .62rem;
+    gap: .45rem;
+    border-radius: 16px;
+  }
   .search-wrap { grid-column: 1 / -1; }
   .filter-select { min-width: 0; height: 40px; padding-left: .62rem; padding-right: 1.55rem; font-size: .8rem; }
   .filter-select[data-kind="chapter"] { grid-column: 1 / -1; }
   .filter-panel .ghost-button { display: none; }
   .result-meta { margin-top: .75rem; }
   .question-card { padding: 1rem .92rem .9rem; }
-  .question-card { scroll-margin-top: 190px; }
+  .question-card { scroll-margin-top: 76px; }
   .badge-points { margin-left: 0; }
   .stem-text { font-size: .94rem; }
   .option { padding: .68rem .64rem; gap: .56rem; }

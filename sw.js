@@ -1,4 +1,4 @@
-const CACHE = "review-hub-v4";
+const CACHE = "review-hub-v5";
 const ASSETS = ["./index.html", "./styles.css", "./app.js", "./data.js", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
