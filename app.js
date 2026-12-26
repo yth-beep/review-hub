@@ -35,6 +35,7 @@
     subjectId: preferredSubject,
     answers: saved.answers && typeof saved.answers === "object" ? saved.answers : {},
     opened: saved.opened && typeof saved.opened === "object" ? saved.opened : {},
+    lastPositions: saved.lastPositions && typeof saved.lastPositions === "object" ? saved.lastPositions : {},
     theme:
       saved.theme ||
       (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"),
@@ -46,9 +47,13 @@
     openPanels: {},
     resources: {},
     pendingFocus: null,
+    scrollTrackingEnabled: false,
+    suppressScrollTracking: false,
   };
 
   let toastTimer = 0;
+  let suppressScrollTimer = 0;
+  let scrollTrackTimer = 0;
   const toast = document.createElement("div");
   toast.className = "toast";
   toast.setAttribute("role", "status");
@@ -71,6 +76,7 @@
           subjectId: state.subjectId,
           answers: state.answers,
           opened: state.opened,
+          lastPositions: state.lastPositions,
           theme: state.theme,
         }),
       );
@@ -107,6 +113,21 @@
 
   function isAttempted(question) {
     return isChoice(question) ? Boolean(state.answers[question.id]) : Boolean(state.opened[question.id]);
+  }
+
+  function firstUnanswered(questions) {
+    return questions.find((question) => !isAttempted(question)) || null;
+  }
+
+  function questionPosition(questions, id) {
+    const index = questions.findIndex((question) => question.id === id);
+    return index >= 0 ? index + 1 : null;
+  }
+
+  function rememberPosition(id) {
+    const question = questionMap.get(id);
+    if (!question) return;
+    state.lastPositions[question.subject] = id;
   }
 
   function statsFor(questions) {
@@ -182,6 +203,39 @@
     }
   }
 
+  function suppressScrollTrackingFor(milliseconds = 1100) {
+    state.suppressScrollTracking = true;
+    window.clearTimeout(suppressScrollTimer);
+    suppressScrollTimer = window.setTimeout(() => {
+      state.suppressScrollTracking = false;
+    }, milliseconds);
+  }
+
+  function jumpToQuestion(id) {
+    const question = questionMap.get(id);
+    if (!question || question.subject !== state.subjectId) return;
+    const questions = currentQuestions();
+    const index = questions.findIndex((item) => item.id === id);
+    if (index < 0) return;
+    state.chapter = "all";
+    state.kind = "all";
+    state.status = "all";
+    state.search = "";
+    state.limit = Math.max(24, Math.ceil((index + 1) / 24) * 24);
+    rememberPosition(id);
+    saveState();
+    suppressScrollTrackingFor(1400);
+    render();
+    window.requestAnimationFrame(() => {
+      const card = document.getElementById(`card-${id}`);
+      if (!card) return;
+      card.scrollIntoView({ behavior: "smooth", block: "start" });
+      card.classList.add("is-jump-target");
+      window.setTimeout(() => card.classList.remove("is-jump-target"), 1900);
+      announce(`已定位到第 ${index + 1} 题。`);
+    });
+  }
+
   function selectSubject(subjectId) {
     if (!validSubject(subjectId)) return;
     state.subjectId = subjectId;
@@ -194,6 +248,7 @@
     state.resources = {};
     subjectHash(subjectId);
     saveState();
+    suppressScrollTrackingFor(900);
     render();
     window.scrollTo({ top: 0, behavior: "smooth" });
     centerActiveSubjectTab(false);
@@ -275,17 +330,47 @@
       </section>`;
   }
 
+  function resumeActionsMarkup(questions, stats) {
+    const completed = stats.total > 0 && stats.attempted === stats.total;
+    const next = firstUnanswered(questions);
+    const lastId = state.lastPositions[state.subjectId];
+    const lastPosition = lastId ? questionPosition(questions, lastId) : null;
+    const actions = [];
+    if (completed) {
+      actions.push(`<span class="completion-pill">已完成</span>`);
+      actions.push(
+        `<button class="primary-button resume-primary" type="button" data-action="show-wrong" ${stats.wrong ? "" : "disabled"}>只看错题${stats.wrong ? `（${stats.wrong}）` : ""}</button>`,
+      );
+      actions.push(
+        `<button class="ghost-button resume-secondary" type="button" data-action="restart-subject">从第一题重做</button>`,
+      );
+    } else if (next) {
+      const nextPosition = questionPosition(questions, next.id);
+      actions.push(
+        `<button class="primary-button resume-primary" type="button" data-action="continue-first">${stats.attempted ? "继续练习" : "开始练习"} · 第 ${nextPosition} 题</button>`,
+      );
+    }
+    if (lastPosition && (!next || lastId !== next.id)) {
+      actions.push(
+        `<button class="ghost-button resume-secondary" type="button" data-action="jump-last">回到上次位置 · 第 ${lastPosition} 题</button>`,
+      );
+    }
+    return actions.length ? `<div class="resume-actions">${actions.join("")}</div>` : "";
+  }
+
   function dashboardMarkup(questions) {
     const stats = statsFor(questions);
     const accuracy = stats.accuracy === null ? "—" : `${stats.accuracy}%`;
+    const completed = stats.total > 0 && stats.attempted === stats.total;
     return `
       <section class="dashboard" aria-label="本科练习进度">
         <div class="panel progress-panel">
           <div class="progress-ring" id="progressRing" style="--p:${stats.progress}" aria-label="已完成 ${stats.progress}%"><strong id="progressValue">${stats.progress}%</strong></div>
           <div class="progress-copy">
-            <h2 id="progressTitle">本机练习进度</h2>
-            <p id="progressCopy">已练 ${stats.attempted} / ${stats.total} 题，进度只保存在当前浏览器。</p>
+            <h2 id="progressTitle">${completed ? "本科练习已完成" : "本机练习进度"}</h2>
+            <p id="progressCopy">${completed ? `已完成 ${stats.total} / ${stats.total} 题，可回顾错题或重新开始。` : `已练 ${stats.attempted} / ${stats.total} 题，进度只保存在当前浏览器。`}</p>
             <div class="progress-track" aria-hidden="true"><i id="progressBar" style="width:${stats.progress}%"></i></div>
+            ${resumeActionsMarkup(questions, stats)}
           </div>
         </div>
         <div class="panel stat-grid">
@@ -704,6 +789,7 @@
   function handleChoice(button) {
     const id = button.dataset.id;
     const value = button.dataset.value;
+    rememberPosition(id);
     if (state.answers[id]) {
       if (!state.openPanels[id]) handleToggleReveal(id);
       else announce("答案与解析已经展开。");
@@ -728,6 +814,7 @@
   function handleToggleReveal(id) {
     const question = questionMap.get(id);
     if (!question) return;
+    rememberPosition(id);
     const opening = !state.openPanels[id];
     state.openPanels[id] = opening;
     if (opening && !isChoice(question)) state.opened[id] = true;
@@ -740,6 +827,7 @@
   function handleReset(id) {
     const question = questionMap.get(id);
     if (!question) return;
+    rememberPosition(id);
     delete state.answers[id];
     delete state.opened[id];
     delete state.openPanels[id];
@@ -749,6 +837,63 @@
     saveState();
     render();
     announce("本题已重置。");
+  }
+
+  function handleContinueFirst() {
+    const next = firstUnanswered(currentQuestions());
+    if (!next) return;
+    jumpToQuestion(next.id);
+  }
+
+  function handleJumpLast() {
+    const id = state.lastPositions[state.subjectId];
+    if (!id || questionPosition(currentQuestions(), id) === null) return;
+    jumpToQuestion(id);
+  }
+
+  function handleShowWrong() {
+    const questions = currentQuestions();
+    if (!statsFor(questions).wrong) {
+      announce("本科目前没有错题。");
+      return;
+    }
+    state.chapter = "all";
+    state.kind = "all";
+    state.status = "wrong";
+    state.search = "";
+    state.limit = 24;
+    suppressScrollTrackingFor(900);
+    render();
+    window.requestAnimationFrame(() => {
+      document.getElementById("questionArea")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    announce("已切换为只看错题。");
+  }
+
+  function handleRestartSubject() {
+    const subject = currentSubject();
+    const questions = currentQuestions();
+    if (
+      !window.confirm(
+        `将清空本浏览器中“${subject.name}”的作答记录，并从第一题重新开始。其他科目不受影响，确定继续吗？`,
+      )
+    ) {
+      return;
+    }
+    for (const question of questions) {
+      delete state.answers[question.id];
+      delete state.opened[question.id];
+      delete state.openPanels[question.id];
+    }
+    delete state.lastPositions[subject.id];
+    state.chapter = "all";
+    state.kind = "all";
+    state.status = "all";
+    state.search = "";
+    state.limit = 24;
+    saveState();
+    if (questions[0]) jumpToQuestion(questions[0].id);
+    announce(`已重置“${subject.name}”，从第一题重新开始。`);
   }
 
   root.addEventListener("click", (event) => {
@@ -768,6 +913,14 @@
       handleToggleReveal(button.dataset.id);
     } else if (action === "reset-question") {
       handleReset(button.dataset.id);
+    } else if (action === "continue-first") {
+      handleContinueFirst();
+    } else if (action === "jump-last") {
+      handleJumpLast();
+    } else if (action === "show-wrong") {
+      handleShowWrong();
+    } else if (action === "restart-subject") {
+      handleRestartSubject();
     } else if (action === "toggle-resource") {
       const id = button.dataset.id;
       state.resources[id] = !state.resources[id];
@@ -819,6 +972,51 @@
     if (clear) clear.hidden = !state.search;
     renderQuestionRegionOnly();
   });
+
+  function captureVisiblePosition() {
+    if (!state.scrollTrackingEnabled || state.suppressScrollTracking || window.scrollY < 24) return;
+    const cards = [...document.querySelectorAll(".question-card")];
+    if (!cards.length) return;
+    const anchor = window.innerWidth <= 640 ? 82 : 166;
+    let visible = null;
+    for (const card of cards) {
+      const rect = card.getBoundingClientRect();
+      if (rect.top > window.innerHeight - 90) break;
+      if (rect.bottom > anchor) {
+        visible = card;
+        break;
+      }
+    }
+    if (!visible) return;
+    const id = visible.dataset.question;
+    if (!id || state.lastPositions[state.subjectId] === id) return;
+    state.lastPositions[state.subjectId] = id;
+    saveState();
+  }
+
+  for (const eventName of ["wheel", "touchmove", "pointerdown"]) {
+    window.addEventListener(
+      eventName,
+      () => {
+        state.scrollTrackingEnabled = true;
+      },
+      { passive: true },
+    );
+  }
+  window.addEventListener("keydown", (event) => {
+    if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) {
+      state.scrollTrackingEnabled = true;
+    }
+  });
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (!state.scrollTrackingEnabled || state.suppressScrollTracking) return;
+      window.clearTimeout(scrollTrackTimer);
+      scrollTrackTimer = window.setTimeout(captureVisiblePosition, 140);
+    },
+    { passive: true },
+  );
 
   window.addEventListener("hashchange", () => {
     const id = decodeURIComponent(location.hash.slice(1));

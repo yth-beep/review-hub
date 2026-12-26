@@ -184,6 +184,14 @@ a { color: inherit; }
 .progress-copy p { margin: .18rem 0 .65rem; color: var(--muted); font-size: .78rem; }
 .progress-track { height: 7px; border-radius: 99px; overflow: hidden; background: var(--surface-3); }
 .progress-track i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--accent); transition: width .35s ease; }
+.resume-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .78rem; }
+.resume-actions .primary-button, .resume-actions .ghost-button { min-height: 36px; padding: .42rem .72rem; border-radius: 10px; font-size: .77rem; }
+.completion-pill {
+  display: inline-flex; align-items: center; min-height: 30px; padding: .25rem .65rem;
+  border-radius: 999px; color: var(--good); background: var(--good-soft);
+  font-size: .74rem; font-weight: 800;
+}
+.primary-button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; transform: none; }
 .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .25rem; padding: .35rem; }
 .stat { padding: .75rem .55rem; text-align: center; border-radius: 16px; }
 .stat + .stat { border-left: 1px solid var(--line); border-radius: 0; }
@@ -223,10 +231,17 @@ a { color: inherit; }
 
 .question-card {
   position: relative; overflow: hidden; padding: 1.15rem 1.2rem 1.05rem;
+  scroll-margin-top: 158px;
   border: 1px solid color-mix(in srgb, var(--line) 88%, transparent); border-radius: var(--radius);
   background: var(--surface); box-shadow: var(--shadow-sm);
   transition: border-color .18s ease, transform .18s ease;
 }
+@keyframes jump-target {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 42%, transparent), var(--shadow-sm); }
+  35% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 18%, transparent), var(--shadow); }
+  100% { box-shadow: 0 0 0 0 transparent, var(--shadow-sm); }
+}
+.question-card.is-jump-target { animation: jump-target 1.8s ease both; }
 .question-card:hover { border-color: var(--line-strong); }
 .question-card.is-correct { border-color: color-mix(in srgb, var(--good) 35%, var(--line)); }
 .question-card.is-wrong { border-color: color-mix(in srgb, var(--bad) 38%, var(--line)); }

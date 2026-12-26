@@ -1,4 +1,4 @@
-const CACHE = "review-hub-v8";
+const CACHE = "review-hub-v9";
 const ASSETS = [
   "./index.html",
   "./styles.css",
